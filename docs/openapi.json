@@ -1,0 +1,502 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "StudyFlow API",
+    "version": "2.0.0",
+    "description": "API учебного трекера StudyFlow. Требования: FR-001 (health), FR-002–FR-005 (дисциплины), FR-006–FR-009 (задачи). Ошибки возвращаются в формате {\"detail\": \"...\", \"code\": \"...\"}."
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:8000",
+      "description": "Локальный бэкенд разработки"
+    }
+  ],
+  "tags": [
+    { "name": "health", "description": "Проверка доступности API (FR-001)" },
+    { "name": "courses", "description": "Дисциплины (FR-002–FR-005)" },
+    { "name": "tasks", "description": "Задачи (FR-006–FR-009)" }
+  ],
+  "paths": {
+    "/api/health": {
+      "get": {
+        "tags": ["health"],
+        "operationId": "health",
+        "summary": "Проверка работоспособности сервиса",
+        "description": "FR-001. Возвращает статус API без обращения к базе данных.",
+        "responses": {
+          "200": {
+            "description": "API доступен",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HealthResponse" }
+              }
+            }
+          },
+          "500": { "$ref": "#/components/responses/InternalError" }
+        }
+      }
+    },
+    "/api/courses": {
+      "get": {
+        "tags": ["courses"],
+        "operationId": "listCourses",
+        "summary": "Список дисциплин",
+        "description": "FR-002. Постраничный список; сортировка по name, затем по id.",
+        "parameters": [
+          { "$ref": "#/components/parameters/Limit" },
+          { "$ref": "#/components/parameters/Offset" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Список дисциплин",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CourseList" }
+              }
+            }
+          },
+          "422": { "$ref": "#/components/responses/ValidationError" },
+          "500": { "$ref": "#/components/responses/InternalError" }
+        }
+      },
+      "post": {
+        "tags": ["courses"],
+        "operationId": "createCourse",
+        "summary": "Создание дисциплины",
+        "description": "FR-003. Название обрезается по краям; длина 1–120; уникальность по точному значению.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CourseCreate" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Дисциплина создана",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Course" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "409": { "$ref": "#/components/responses/Conflict" },
+          "422": { "$ref": "#/components/responses/ValidationError" },
+          "500": { "$ref": "#/components/responses/InternalError" }
+        }
+      }
+    },
+    "/api/courses/{course_id}": {
+      "parameters": [
+        { "$ref": "#/components/parameters/CourseId" }
+      ],
+      "patch": {
+        "tags": ["courses"],
+        "operationId": "updateCourse",
+        "summary": "Переименование дисциплины",
+        "description": "FR-004. Частичное обновление; передаётся только name. Пустое тело — 422.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CourseUpdate" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Дисциплина обновлена",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Course" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/Conflict" },
+          "422": { "$ref": "#/components/responses/ValidationError" },
+          "500": { "$ref": "#/components/responses/InternalError" }
+        }
+      },
+      "delete": {
+        "tags": ["courses"],
+        "operationId": "deleteCourse",
+        "summary": "Удаление дисциплины",
+        "description": "FR-005. Если у дисциплины есть задачи, возвращается 409; данные не удаляются.",
+        "responses": {
+          "204": { "description": "Дисциплина удалена" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/Conflict" },
+          "422": { "$ref": "#/components/responses/ValidationError" },
+          "500": { "$ref": "#/components/responses/InternalError" }
+        }
+      }
+    },
+    "/api/tasks": {
+      "get": {
+        "tags": ["tasks"],
+        "operationId": "listTasks",
+        "summary": "Список задач",
+        "description": "FR-006. Фильтры status и course_id применяются одновременно. Сортировка: due_at ASC (NULL в конце), затем id ASC.",
+        "parameters": [
+          { "$ref": "#/components/parameters/StatusFilter" },
+          { "$ref": "#/components/parameters/CourseIdFilter" },
+          { "$ref": "#/components/parameters/Limit" },
+          { "$ref": "#/components/parameters/Offset" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Список задач",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/TaskList" }
+              }
+            }
+          },
+          "422": { "$ref": "#/components/responses/ValidationError" },
+          "500": { "$ref": "#/components/responses/InternalError" }
+        }
+      },
+      "post": {
+        "tags": ["tasks"],
+        "operationId": "createTask",
+        "summary": "Создание задачи",
+        "description": "FR-007. title обязателен; status по умолчанию todo; course_id должен существовать.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/TaskCreate" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Задача создана",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Task" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "422": { "$ref": "#/components/responses/ValidationError" },
+          "500": { "$ref": "#/components/responses/InternalError" }
+        }
+      }
+    },
+    "/api/tasks/{task_id}": {
+      "parameters": [
+        { "$ref": "#/components/parameters/TaskId" }
+      ],
+      "patch": {
+        "tags": ["tasks"],
+        "operationId": "updateTask",
+        "summary": "Изменение задачи",
+        "description": "FR-008. Частичное обновление. title, status и course_id нельзя обнулить; description и due_at можно очистить через null. Пустое тело — 422.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/TaskUpdate" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Задача обновлена",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Task" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "422": { "$ref": "#/components/responses/ValidationError" },
+          "500": { "$ref": "#/components/responses/InternalError" }
+        }
+      },
+      "delete": {
+        "tags": ["tasks"],
+        "operationId": "deleteTask",
+        "summary": "Удаление задачи",
+        "description": "FR-009. Удаляет задачу, не затрагивая дисциплину.",
+        "responses": {
+          "204": { "description": "Задача удалена" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "422": { "$ref": "#/components/responses/ValidationError" },
+          "500": { "$ref": "#/components/responses/InternalError" }
+        }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "Limit": {
+        "name": "limit",
+        "in": "query",
+        "required": false,
+        "description": "Размер страницы: 1–100.",
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 20
+        }
+      },
+      "Offset": {
+        "name": "offset",
+        "in": "query",
+        "required": false,
+        "description": "Смещение выборки, не меньше 0.",
+        "schema": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0
+        }
+      },
+      "StatusFilter": {
+        "name": "status",
+        "in": "query",
+        "required": false,
+        "description": "Фильтр по статусу задачи.",
+        "schema": { "$ref": "#/components/schemas/TaskStatus" }
+      },
+      "CourseIdFilter": {
+        "name": "course_id",
+        "in": "query",
+        "required": false,
+        "description": "Фильтр по дисциплине; несуществующий id даёт пустой список.",
+        "schema": { "type": "integer" }
+      },
+      "CourseId": {
+        "name": "course_id",
+        "in": "path",
+        "required": true,
+        "description": "Идентификатор дисциплины.",
+        "schema": { "type": "integer" }
+      },
+      "TaskId": {
+        "name": "task_id",
+        "in": "path",
+        "required": true,
+        "description": "Идентификатор задачи.",
+        "schema": { "type": "integer" }
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Синтаксически некорректный JSON",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" },
+            "example": { "detail": "Некорректный JSON", "code": "bad_request" }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Ресурс не найден",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" },
+            "example": { "detail": "Задача не найдена", "code": "not_found" }
+          }
+        }
+      },
+      "Conflict": {
+        "description": "Конфликт данных",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" },
+            "example": {
+              "detail": "Дисциплина содержит задачи и не может быть удалена",
+              "code": "conflict"
+            }
+          }
+        }
+      },
+      "ValidationError": {
+        "description": "Ошибка валидации",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" },
+            "example": {
+              "detail": "limit должен быть от 1 до 100",
+              "code": "validation_error"
+            }
+          }
+        }
+      },
+      "InternalError": {
+        "description": "Внутренняя ошибка сервера",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" },
+            "example": {
+              "detail": "Внутренняя ошибка сервера",
+              "code": "internal_error"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "HealthResponse": {
+        "type": "object",
+        "properties": {
+          "status": { "type": "string", "const": "ok" }
+        },
+        "required": ["status"],
+        "additionalProperties": false
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "detail": { "type": "string" },
+          "code": {
+            "type": "string",
+            "enum": [
+              "validation_error",
+              "bad_request",
+              "not_found",
+              "conflict",
+              "method_not_allowed",
+              "internal_error"
+            ]
+          }
+        },
+        "required": ["detail", "code"],
+        "additionalProperties": false
+      },
+      "Course": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "name": { "type": "string", "minLength": 1, "maxLength": 120 }
+        },
+        "required": ["id", "name"],
+        "additionalProperties": false
+      },
+      "CourseCreate": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Сервер обрезает пробелы по краям и проверяет длину: 1–120 символов после обрезки."
+          }
+        },
+        "required": ["name"],
+        "additionalProperties": false
+      },
+      "CourseUpdate": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Сервер обрезает пробелы по краям и проверяет длину: 1–120 символов после обрезки."
+          }
+        },
+        "minProperties": 1,
+        "additionalProperties": false
+      },
+      "CourseList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Course" }
+          },
+          "total": { "type": "integer", "minimum": 0 },
+          "limit": { "type": "integer", "minimum": 1, "maximum": 100 },
+          "offset": { "type": "integer", "minimum": 0 }
+        },
+        "required": ["items", "total", "limit", "offset"],
+        "additionalProperties": false
+      },
+      "TaskStatus": {
+        "type": "string",
+        "enum": ["todo", "in_progress", "done"]
+      },
+      "Task": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "description": { "type": ["string", "null"] },
+          "due_at": { "type": ["string", "null"], "format": "date-time" },
+          "status": { "$ref": "#/components/schemas/TaskStatus" },
+          "course_id": { "type": "integer" },
+          "created_at": { "type": "string", "format": "date-time" },
+          "updated_at": { "type": "string", "format": "date-time" }
+        },
+        "required": [
+          "id",
+          "title",
+          "description",
+          "due_at",
+          "status",
+          "course_id",
+          "created_at",
+          "updated_at"
+        ],
+        "additionalProperties": false
+      },
+      "TaskCreate": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Сервер обрезает пробелы по краям и проверяет длину: 1–200 символов после обрезки."
+          },
+          "description": { "type": ["string", "null"], "default": null },
+          "due_at": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "ISO 8601 с часовым поясом; хранится в UTC."
+          },
+          "status": {
+            "$ref": "#/components/schemas/TaskStatus",
+            "default": "todo"
+          },
+          "course_id": { "type": "integer" }
+        },
+        "required": ["title", "course_id"],
+        "additionalProperties": false
+      },
+      "TaskUpdate": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Сервер обрезает пробелы по краям и проверяет длину: 1–200 символов после обрезки."
+          },
+          "description": { "type": ["string", "null"] },
+          "due_at": { "type": ["string", "null"], "format": "date-time" },
+          "status": { "$ref": "#/components/schemas/TaskStatus" },
+          "course_id": { "type": "integer" }
+        },
+        "minProperties": 1,
+        "additionalProperties": false
+      },
+      "TaskList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Task" }
+          },
+          "total": { "type": "integer", "minimum": 0 },
+          "limit": { "type": "integer", "minimum": 1, "maximum": 100 },
+          "offset": { "type": "integer", "minimum": 0 }
+        },
+        "required": ["items", "total", "limit", "offset"],
+        "additionalProperties": false
+      }
+    }
+  }
+}
