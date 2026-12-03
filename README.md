@@ -5,6 +5,12 @@
 
 Стек: Python 3.12 + FastAPI + SQLAlchemy + SQLite, React 19 + TypeScript + Vite.
 
+## Документация ЛР № 8
+
+- [Отчёт, сценарии сбоев и измерения](docs/reviews/lr8-report.md)
+- [CI](docs/CI.md) · [Сопровождение](docs/MAINTENANCE.md) · [Постмортем INC-001](docs/incidents/INC-001-sqlite.md)
+- [CHANGELOG](CHANGELOG.md)
+
 ## Документация ЛР № 7
 
 - [Отчёт и браузерная приёмка](docs/reviews/lr7-report.md)
@@ -21,36 +27,60 @@
 ## Требования
 
 - Python 3.12
-- Node.js 20+ и npm
+- Node.js 24 и npm
 - Windows: команды ниже даны для PowerShell; на Linux/macOS пути в `.venv/bin/`.
 
 ## Бэкенд
 
 ```powershell
 py -3.12 -m venv .venv
-.\.venv\Scripts\python -m pip install -e ".[dev]"
-.\.venv\Scripts\uvicorn backend.main:app --reload --port 8000
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+Copy-Item .env.example .env
+.\.venv\Scripts\python.exe -m backend.server
 ```
 
-- API: http://127.0.0.1:8000/api/health
+- Liveness: http://127.0.0.1:8000/api/health
+- Readiness SQLite: http://127.0.0.1:8000/api/health/ready
 - Swagger UI: http://127.0.0.1:8000/docs
+
+Для разработки достаточно значений `.env.example`. `APP_ENV=production`
+требует `SECRET_KEY` из окружения; демонстрационные значения отклоняются.
+Параметры из окружения имеют приоритет над `.env`. Не храните реальные
+секреты в репозитории. При прямом запуске Uvicorn задавайте порт флагом
+или через окружение; `backend.server` читает порт и хост также из `.env`.
 
 ## Фронтенд
 
 ```powershell
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
 Страница: http://127.0.0.1:5173. Запросы к `/api` проксируются на
-`http://127.0.0.1:8000`, поэтому бэкенд должен быть запущен отдельно.
+`VITE_API_URL` (по умолчанию `http://127.0.0.1:8000`), поэтому бэкенд запускается
+отдельно. При смене `API_PREFIX` задайте такой же относительный
+`VITE_API_PREFIX` для разработки; Compose публикует согласованный `/api`.
+
+## Docker Compose
+
+Задайте `SECRET_KEY` в окружении и выполните:
+
+```bash
+docker compose up -d --build --wait
+bash scripts/smoke.sh http://127.0.0.1:8080
+docker compose down
+```
+
+Фронтенд доступен на порту 8080, API — 8000; для других портов используйте
+`WEB_PORT` и `API_PORT`. `docker compose down` оставляет том SQLite.
 
 ## Проверки
 
 Из корня репозитория:
 
 ```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
 .\.venv\Scripts\ruff.exe check .
 .\.venv\Scripts\ruff.exe format --check .
 .\.venv\Scripts\python.exe -m pytest -q
@@ -75,4 +105,8 @@ npm run build
 curl.exe -i http://127.0.0.1:5173/api/health
 ```
 
-Ожидаемый ответ: `HTTP/1.1 200 OK` и тело `{"status":"ok"}`.
+Ожидаемый ответ: `HTTP/1.1 200 OK`, заголовок `X-Request-ID` и JSON
+с `status: "ok"`, `version`, `uptime_seconds` и `timestamp`.
+
+Полный набор CI запускается через `bash scripts/check.sh` (Git Bash в Windows)
+после установки `requirements-dev.txt` и `npm ci` во фронтенде.
