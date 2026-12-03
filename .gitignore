@@ -1,0 +1,54 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# База данных
+*.db
+*.sqlite
+*.sqlite3
+data/
+
+# Node
+node_modules/
+dist/
+build/
+.vite/
+coverage/
+*.tsbuildinfo
+
+# Секреты и окружение
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Редакторы и ОС
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# OpenCode и Continue
+.opencode/sessions/
+.opencode/cache/
+.continue/index/
+.continue/tmp/
+.continue/sessions/
+
+# Документы и артефакты сборки
+docs/openapi.json.tmp
+*.log
