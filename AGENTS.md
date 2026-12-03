@@ -49,6 +49,16 @@ Pydantic 2, SQLite. Фронтенд: React 19, TypeScript, Vite. Файл ле�
 - pytest печатает `StarletteDeprecationWarning` про `httpx2` — тесты при этом проходят;
   не меняйте зависимости ради этого предупреждения.
 
+## Дополнительные стандарты
+
+- `docs/development-standards.md` — детальные правила стиля, API, тестов и
+  безопасности. Подключён в `opencode.json` через `instructions`; при
+  расхождении приоритет у `AGENTS.md`.
+- `docs/PRD.md` — текущие требования; на этапе ЛР № 5 зафиксирован только FR-001.
+- `.opencode/commands/feature.md` — команда `/feature`.
+- `.opencode/agents/code-reviewer.md` — субагент ревью без права записи.
+- `.opencode/skills/api-design/SKILL.md` — навык проектирования API.
+
 ## Соглашения
 
 - Python: `snake_case` для функций и переменных, `PascalCase` для классов; type hints

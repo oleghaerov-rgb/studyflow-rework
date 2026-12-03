@@ -1,0 +1,144 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "opencode/deepseek-v4.1-flash-free",
+  "agents": {
+    "title": {
+      "model": "opencode/deepseek-v4.1-flash-free"
+    },
+    "summary": {
+      "model": "opencode/deepseek-v4.1-flash-free"
+    },
+    "compaction": {
+      "model": "opencode/deepseek-v4.1-flash-free"
+    }
+  },
+  "instructions": [
+    "docs/development-standards.md",
+    ".continue/rules/python-style.md"
+  ],
+  "formatter": true,
+  "lsp": true,
+  "permissions": [
+    {
+      "action": "edit",
+      "resource": "*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "git status *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "git diff *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": ".\\.venv\\Scripts\\ruff.exe check .",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": ".\\.venv\\Scripts\\ruff.exe format --check .",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": ".\\.venv\\Scripts\\python.exe -m pytest -q",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": ".\\.venv\\Scripts\\python.exe -m pytest tests/test_smoke.py::test_health -q",
+      "effect": "allow"
+    },
+    {
+      "action": "read",
+      "resource": "*.env",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "*.env.*",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "*.env.example",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "rm -r *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "rm -rf *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "rm -fr *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "rm --recursive *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "Remove-Item *-Recurse*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "ri *-Recurse*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "del *-Recurse*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "rd /s *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "rmdir /s *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "del /s *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "erase /s *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "git clean -f*",
+      "effect": "deny"
+    }
+  ],
+  "commands": {
+    "test": {
+      "description": "Запустить pytest из .venv и объяснить результат без правок кода",
+      "template": "Выполни из корня репозитория ровно одну команду: `.\\.venv\\Scripts\\python.exe -m pytest -q`. Верни результат: итоговую строку pytest, число прошедших и упавших тестов, список упавших тестов. Если тесты упали, объясни вероятную причину по тексту ошибок и укажи файлы и строки, но не вноси правки в код, конфигурацию и зависимости. Если все тесты прошли, кратко подтверди это."
+    }
+  }
+}

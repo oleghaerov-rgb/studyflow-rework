@@ -1,0 +1,54 @@
+name: studyflow
+version: 1.0.0
+schema: v1
+
+models:
+  # Основная модель для Agent и Chat — нужна поддержка вызова инструментов.
+  - name: Qwen3-Coder 30B
+    provider: ollama
+    model: qwen3-coder:30b
+    roles: [chat, edit, apply]
+    capabilities: [tool_use]
+    defaultCompletionOptions:
+      contextLength: 32768
+      maxTokens: 4096
+      temperature: 0.2
+    requestOptions:
+      timeout: 300000
+
+  # Лёгкая модель — только автодополнение.
+  - name: Qwen2.5-Coder 1.5B
+    provider: ollama
+    model: qwen2.5-coder:1.5b
+    roles: [autocomplete]
+    autocompleteOptions:
+      debounceDelay: 300
+      maxPromptTokens: 1024
+      onlyMyCode: true
+      useRecentlyEdited: true
+      useImports: true
+    defaultCompletionOptions:
+      contextLength: 8192
+      maxTokens: 512
+      temperature: 0.1
+      stop:
+        - "\n\n"
+
+context:
+  - provider: code
+  - provider: file
+  - provider: diff
+  - provider: terminal
+
+rules:
+  - file://.continue/rules/python-style.md
+
+prompts:
+  - name: review
+    description: Ревью изменений относительно последнего коммита
+    prompt: |
+      Проведи ревью изменений с последнего коммита.
+      Проверь: соответствие требованиям из docs/PRD.md, корректность,
+      безопасность, качество кода, интеграцию с остальным проектом.
+      Для каждой находки: файл и строка, severity, суть, конкретный фикс.
+      Ничего не изменяй.
