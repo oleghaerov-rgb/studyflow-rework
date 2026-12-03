@@ -14,7 +14,7 @@
 ## Бэкенд
 
 ```powershell
-python -m venv .venv
+py -3.12 -m venv .venv
 .\.venv\Scripts\python -m pip install -e ".[dev]"
 .\.venv\Scripts\uvicorn backend.main:app --reload --port 8000
 ```
