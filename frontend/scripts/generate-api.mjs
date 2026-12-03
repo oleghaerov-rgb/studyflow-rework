@@ -18,4 +18,9 @@ const result = await compile({
   bannerComment: '// Сгенерировано из docs/openapi.json командой npm run api:generate.',
   style: { singleQuote: true, semi: false },
 })
-await writeFile(output, result)
+if (process.argv.includes('--check')) {
+  const actual = (await readFile(output, 'utf8')).replaceAll('\r\n', '\n')
+  if (actual !== result) throw new Error('Выполните npm run api:generate и сохраните результат.')
+} else {
+  await writeFile(output, result)
+}
