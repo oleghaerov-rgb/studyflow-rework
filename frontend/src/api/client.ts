@@ -1,5 +1,7 @@
 import type { ApiSchemas } from './schema.generated'
 
+const apiPrefix = import.meta.env.VITE_API_PREFIX || '/api'
+
 export type TaskStatus = ApiSchemas['TaskStatus']
 export const taskStatuses = ['todo', 'in_progress', 'done'] as const satisfies readonly TaskStatus[]
 export type Course = ApiSchemas['Course']
@@ -12,7 +14,7 @@ async function request(path: string, options: RequestInit = {}): Promise<Respons
   const headers = new Headers(options.headers)
   headers.set('Accept', 'application/json')
   if (options.body) headers.set('Content-Type', 'application/json')
-  const response = await fetch(`/api/${path}`, { ...options, headers })
+  const response = await fetch(`${apiPrefix}/${path}`, { ...options, headers })
 
   if (!response.ok) {
     const data: Partial<ApiSchemas['ErrorResponse']> | null = await response.json().catch(() => null)
