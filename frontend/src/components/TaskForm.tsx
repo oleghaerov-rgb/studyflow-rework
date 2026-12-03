@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import type { FormEvent } from 'react'
 import { createTask, taskStatuses, updateTask } from '../api/client'
 import type { Course, Task, TaskFields, TaskStatus } from '../api/client'
 import { messageOf } from '../useLoad'
 import { statusLabels } from './taskStatus'
+import { Button, Input, Select, Spinner } from './ui/Controls'
 
 function localInput(utc: string | null | undefined) {
   if (!utc) return ''
@@ -24,14 +25,24 @@ export function TaskForm({ task, courses, close, saved }: {
   const [courseId, setCourseId] = useState(task ? String(task.course_id) : '')
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
+  const [submitted, setSubmitted] = useState(false)
+  const id = useId()
   const length = Array.from(title.trim()).length
+  const titleError = length > 200 ? 'Название должно содержать не более 200 символов'
+    : submitted && length === 0 ? 'Введите название задачи' : undefined
+  const courseError = submitted && !courseId ? 'Выберите дисциплину для задачи' : undefined
+  const deadlineError = submitted && deadline && Number.isNaN(new Date(deadline).getTime())
+    ? 'Проверьте дату и время дедлайна' : undefined
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (pending || length < 1 || length > 200 || !courseId) return
+    if (pending) return
+    setSubmitted(true)
     const localDate = deadline ? new Date(deadline) : null
-    if (localDate && Number.isNaN(localDate.getTime())) {
-      setError('Проверьте дату и время дедлайна')
+    const invalid = length < 1 || length > 200 ? 'title'
+      : localDate && Number.isNaN(localDate.getTime()) ? 'deadline' : !courseId ? 'course' : null
+    if (invalid) {
+      document.getElementById(`${id}-${invalid}`)?.focus()
       return
     }
     const fields: TaskFields = {
@@ -62,29 +73,31 @@ export function TaskForm({ task, courses, close, saved }: {
   }
 
   return (
-    <form className="editor" onSubmit={submit}>
+    <form className="editor" onSubmit={submit} noValidate aria-busy={pending}>
       <h3>{task ? 'Редактирование задачи' : 'Новая задача'}</h3>
       {error && <p role="alert">{error}</p>}
       <fieldset disabled={pending}>
-        <label>Название *<input required value={title} onChange={(event) => setTitle(event.target.value)} />
-          <small>{length} / 200{length > 200 ? ' — сократите название' : ''}</small>
-        </label>
-        <label>Описание<textarea value={description} onChange={(event) => setDescription(event.target.value)} /></label>
-        <label>Дедлайн (локальное время)<input type="datetime-local" value={deadline} onChange={(event) => setDeadline(event.target.value)} /></label>
-        <label>Статус<select value={status} onChange={(event) => setStatus(event.target.value as TaskStatus)}>
-          {taskStatuses.map((value) => <option key={value} value={value}>{statusLabels[value]}</option>)}
-        </select></label>
-        <label>Дисциплина *<select required value={courseId} onChange={(event) => setCourseId(event.target.value)}>
-          <option value="">Выберите дисциплину</option>
-          {courses.map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}
-        </select></label>
+        <Input id={`${id}-title`} label="Название *" required value={title}
+          onValueChange={setTitle} hint={`${length} / 200`} error={titleError} />
+        <div className="field">
+          <label htmlFor={`${id}-description`}>Описание</label>
+          <textarea id={`${id}-description`} value={description} onChange={(event) => setDescription(event.target.value)} />
+        </div>
+        <Input id={`${id}-deadline`} label="Дедлайн (локальное время)" type="datetime-local"
+          value={deadline} onValueChange={setDeadline} error={deadlineError || undefined} />
+        <Select id={`${id}-status`} label="Статус" value={status}
+          onValueChange={(value) => setStatus(value as TaskStatus)}
+          options={taskStatuses.map((value) => ({ value, label: statusLabels[value] }))} />
+        <Select id={`${id}-course`} label="Дисциплина *" required value={courseId}
+          onValueChange={setCourseId} error={courseError}
+          options={[{ value: '', label: 'Выберите дисциплину' },
+            ...courses.map((course) => ({ value: String(course.id), label: course.name }))]} />
         <div className="toolbar">
-          <button type="submit" disabled={length < 1 || length > 200 || !courseId}>
-            {pending ? 'Сохраняем…' : 'Сохранить'}
-          </button>
-          <button type="button" onClick={close}>Отмена</button>
+          <Button type="submit" variant="primary" loading={pending} loadingLabel="Сохраняем…">Сохранить</Button>
+          <Button onClick={close}>Отмена</Button>
         </div>
       </fieldset>
+      {pending && <Spinner label="Сохраняем задачу…" size="sm" />}
     </form>
   )
 }

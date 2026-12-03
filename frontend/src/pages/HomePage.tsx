@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ApiStatus } from '../components/ApiStatus'
+import { Button } from '../components/ui/Controls'
 import { CoursesPage } from './CoursesPage'
 import { TasksPage } from './TasksPage'
 
@@ -11,8 +12,8 @@ export function HomePage() {
       <p className="subtitle">Учебный трекер заданий и дедлайнов</p>
       <ApiStatus />
       <nav className="toolbar" aria-label="Разделы StudyFlow">
-        <button aria-pressed={page === 'tasks'} onClick={() => setPage('tasks')}>Задачи</button>
-        <button aria-pressed={page === 'courses'} onClick={() => setPage('courses')}>Дисциплины</button>
+        <Button aria-pressed={page === 'tasks'} onClick={() => setPage('tasks')}>Задачи</Button>
+        <Button aria-pressed={page === 'courses'} onClick={() => setPage('courses')}>Дисциплины</Button>
       </nav>
       {page === 'tasks' ? <TasksPage openCourses={() => setPage('courses')} /> : <CoursesPage />}
     </main>

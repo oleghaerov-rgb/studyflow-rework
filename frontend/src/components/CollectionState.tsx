@@ -1,7 +1,8 @@
 import type { Page } from '../api/client'
+import { Button, Card } from './ui/Controls'
 
 export function LoadError({ message, retry }: { message: string; retry: () => void }) {
-  return <div role="alert"><p>{message}</p><button onClick={retry}>Повторить</button></div>
+  return <Card><p role="alert">{message}</p><Button onClick={retry}>Повторить</Button></Card>
 }
 
 export function Pagination<T>({ page, go }: { page: Page<T>; go: (offset: number) => void }) {
@@ -9,8 +10,8 @@ export function Pagination<T>({ page, go }: { page: Page<T>; go: (offset: number
   return (
     <div className="toolbar">
       <span>Показано {items.length ? `${offset + 1}–${offset + items.length}` : '0'} из {total}</span>
-      <button disabled={offset === 0} onClick={() => go(Math.max(0, offset - limit))}>Назад</button>
-      <button disabled={offset + limit >= total} onClick={() => go(offset + limit)}>Вперёд</button>
+      <Button size="sm" disabled={offset === 0} onClick={() => go(Math.max(0, offset - limit))}>Назад</Button>
+      <Button size="sm" disabled={offset + limit >= total} onClick={() => go(offset + limit)}>Вперёд</Button>
     </div>
   )
 }
