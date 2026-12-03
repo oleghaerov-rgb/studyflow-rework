@@ -2,16 +2,19 @@
 
 from __future__ import annotations
 
+import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from sqlalchemy.exc import SQLAlchemyError
 
 from backend.api.errors import install_error_handlers
 from backend.api.router import router as api_router
 from backend.config import settings
-from backend.db import make_engine
-from backend.models.study import Base
+from backend.db import Database
+
+logger = logging.getLogger(__name__)
 
 
 def create_app(database_url: str | None = None) -> FastAPI:
@@ -19,13 +22,16 @@ def create_app(database_url: str | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        engine = make_engine(database_url or settings.database_url)
+        database = Database(database_url or settings.database_url)
+        app.state.database = database
         try:
-            Base.metadata.create_all(engine)
-            app.state.engine = engine
+            try:
+                database.ensure_schema()
+            except SQLAlchemyError as error:
+                logger.warning("SQLite недоступна при старте: %s", type(error).__name__)
             yield
         finally:
-            engine.dispose()
+            database.engine.dispose()
 
     app = FastAPI(title=settings.app_name, lifespan=lifespan)
     install_error_handlers(app)

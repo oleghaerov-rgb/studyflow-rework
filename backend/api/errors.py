@@ -1,11 +1,12 @@
 """Преобразование ошибок в единый HTTP-контракт."""
 
 import logging
+from typing import Literal
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 from starlette.exceptions import HTTPException
 
 from backend.services.study import ConflictError, NotFoundError
@@ -16,8 +17,16 @@ logger = logging.getLogger(__name__)
 class ErrorResponse(BaseModel):
     """Два поля публичной ошибки."""
 
+    model_config = ConfigDict(extra="forbid")
     detail: str
-    code: str
+    code: Literal[
+        "bad_request",
+        "not_found",
+        "method_not_allowed",
+        "conflict",
+        "validation_error",
+        "internal_error",
+    ]
 
 
 ERRORS = {

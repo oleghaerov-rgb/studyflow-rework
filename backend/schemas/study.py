@@ -12,6 +12,7 @@ from pydantic import (
     ConfigDict,
     Field,
     StringConstraints,
+    WithJsonSchema,
 )
 from typing_extensions import TypedDict
 
@@ -20,7 +21,12 @@ type TaskStatus = Literal["todo", "in_progress", "done"]
 
 def trimmed(value: object) -> object:
     """Обрезает пробелы до проверки длины."""
-    return value.strip() if isinstance(value, str) else value
+    if not isinstance(value, str):
+        return value
+    if "\0" in value:
+        # SQLite считает длину текста только до нулевого символа.
+        raise ValueError("нулевой символ в названии недопустим")
+    return value.strip()
 
 
 def require_date_string(value: object) -> object:
@@ -47,10 +53,16 @@ def to_utc(value: datetime) -> datetime:
 
 
 CourseName = Annotated[
-    str, StringConstraints(min_length=1, max_length=120), BeforeValidator(trimmed)
+    str,
+    StringConstraints(min_length=1, max_length=120),
+    BeforeValidator(trimmed),
+    WithJsonSchema({"type": "string", "description": "1–120 символов после обрезки пробелов."}),
 ]
 TaskTitle = Annotated[
-    str, StringConstraints(min_length=1, max_length=200), BeforeValidator(trimmed)
+    str,
+    StringConstraints(min_length=1, max_length=200),
+    BeforeValidator(trimmed),
+    WithJsonSchema({"type": "string", "description": "1–200 символов после обрезки пробелов."}),
 ]
 Deadline = Annotated[
     AwareDatetime, BeforeValidator(require_date_string), AfterValidator(normalize_deadline)
@@ -94,7 +106,9 @@ def require_changes(value: TaskChanges) -> TaskChanges:
     return value
 
 
-TaskPatch = Annotated[TaskChanges, AfterValidator(require_changes)]
+TaskPatch = Annotated[
+    TaskChanges, AfterValidator(require_changes), Field(json_schema_extra={"minProperties": 1})
+]
 
 
 class CourseResponse(BaseModel):

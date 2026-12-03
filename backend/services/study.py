@@ -6,9 +6,10 @@ from sqlite3 import (
     SQLITE_CONSTRAINT_UNIQUE,
 )
 
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from backend.db import begin_write
 from backend.models.study import Course, Task, utc_now
 from backend.repository import study as repository
 from backend.schemas.study import TaskChanges, TaskCreate, TaskStatus
@@ -26,11 +27,12 @@ def commit(session: Session, errors: dict[int, Exception] | None = None) -> None
     """Откатывает транзакцию и переводит известные ограничения в доменные ошибки."""
     try:
         session.commit()
-    except IntegrityError as error:
+    except SQLAlchemyError as error:
         session.rollback()
-        translated = (errors or {}).get(getattr(error.orig, "sqlite_errorcode", None))
-        if translated is not None:
-            raise translated from error
+        if isinstance(error, IntegrityError) and errors:
+            translated = errors.get(getattr(error.orig, "sqlite_errorcode", None))
+            if translated is not None:
+                raise translated from error
         raise
 
 
@@ -69,6 +71,7 @@ def list_tasks(
 
 def save_course(session: Session, name: str, course_id: int | None = None) -> Course:
     """Создаёт или переименовывает дисциплину, сохраняя уникальность."""
+    begin_write(session)
     course = Course() if course_id is None else require_course(session, course_id)
     course.name = name
     repository.save(session, course)
@@ -78,6 +81,7 @@ def save_course(session: Session, name: str, course_id: int | None = None) -> Co
 
 def delete_course(session: Session, course_id: int) -> None:
     """Запрещает удалять дисциплину с задачами через ограничение SQLite."""
+    begin_write(session)
     repository.remove(session, require_course(session, course_id))
     conflict = ConflictError("В дисциплине есть задачи, удаление невозможно")
     commit(session, {SQLITE_CONSTRAINT_FOREIGNKEY: conflict, SQLITE_CONSTRAINT_TRIGGER: conflict})
@@ -85,6 +89,7 @@ def delete_course(session: Session, course_id: int) -> None:
 
 def save_task(session: Session, data: TaskCreate | TaskChanges, task_id: int | None = None) -> Task:
     """Сохраняет задачу и обновляет её серверную метку времени."""
+    begin_write(session)
     task = Task() if task_id is None else require_task(session, task_id)
     values = data.model_dump() if isinstance(data, TaskCreate) else dict(data)
     if "course_id" in values:
@@ -102,5 +107,6 @@ def save_task(session: Session, data: TaskCreate | TaskChanges, task_id: int | N
 
 def delete_task(session: Session, task_id: int) -> None:
     """Удаляет только задачу."""
+    begin_write(session)
     repository.remove(session, require_task(session, task_id))
     commit(session)
