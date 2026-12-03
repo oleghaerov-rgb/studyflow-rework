@@ -5,6 +5,13 @@
 
 Стек: Python 3.12 + FastAPI + SQLAlchemy + SQLite, React 19 + TypeScript + Vite.
 
+## Документация ЛР № 6
+
+- [Отчёт и результаты проверок](docs/reviews/lr6-report.md)
+- [Протокол эксперимента по FR-006](docs/experiment.md) · [Журнал запросов](docs/prompts.md)
+- [Требования](docs/PRD.md) · [Модель данных](docs/data-model.md) · [Макеты](docs/ui-mockups.md)
+- [API](docs/API.md) · [OpenAPI](docs/openapi.json) · [Архитектура](docs/architecture.md)
+
 ## Требования
 
 - Python 3.12

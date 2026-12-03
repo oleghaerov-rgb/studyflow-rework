@@ -66,7 +66,6 @@ export function TasksPage({ openCourses }: { openCourses: () => void }) {
         </select></label>
         <button onClick={() => filter('', '')}>Сбросить</button>
       </fieldset>
-      <p className="hint">Фильтры отправляются в API. Применение на сервере оставлено для эксперимента.</p>
       {editor && courses.state.kind === 'ready' && (
         courses.state.data.length ? (
           <TaskForm task={editor.task} courses={courses.state.data} close={() => setEditor(undefined)}
