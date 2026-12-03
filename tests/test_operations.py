@@ -46,6 +46,41 @@ def test_readiness_unavailable_and_recovers(tmp_path: Path) -> None:
         UUID(response.headers["X-Request-ID"])
 
 
+def test_restart_after_sqlite_path_is_restored(tmp_path: Path, capsys) -> None:
+    """INC-001: восстановление исходного файла сохраняет существующую задачу."""
+    database = tmp_path / "study.db"
+    saved_file = tmp_path / "saved.sqlite"
+    url = f"sqlite:///{database.as_posix()}"
+    with TestClient(create_app(url)) as client:
+        course = client.post("/api/courses", json={"name": "Проверка восстановления"})
+        task = client.post(
+            "/api/tasks", json={"title": "Сохранённая задача", "course_id": course.json()["id"]}
+        )
+        assert task.status_code == 201
+
+    database.rename(saved_file)
+    database.mkdir()
+    try:
+        with TestClient(create_app(url)) as client:
+            assert client.get("/api/health").status_code == 200
+            ready = client.get("/api/health/ready", headers={"X-Request-ID": "inc-001"})
+            assert ready.status_code == 503
+            assert ready.headers["X-Request-ID"] == "inc-001"
+            assert ready.json()["code"] == "service_unavailable"
+            response = client.get("/api/tasks")
+            assert response.status_code == 500
+            assert response.json()["code"] == "internal_error"
+    finally:
+        database.rmdir()
+        saved_file.rename(database)
+
+    logs = capsys.readouterr().out.splitlines()
+    assert any("sqlite.not_ready" in line and "inc-001" in line for line in logs)
+    with TestClient(create_app(url)) as client:
+        assert client.get("/api/health/ready").status_code == 200
+        assert client.get("/api/tasks").json()["items"] == [task.json()]
+
+
 def test_structured_logs_and_error_do_not_expose_input(tmp_path: Path, capsys, monkeypatch) -> None:
     from backend import main
 

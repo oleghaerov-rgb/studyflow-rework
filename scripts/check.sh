@@ -14,7 +14,8 @@ fi
 
 "$PYTHON" -m ruff check .
 "$PYTHON" -m ruff format --check .
-"$PYTHON" -m pytest -o addopts= -q
+"$PYTHON" -m coverage run --source=backend -m pytest -o addopts= -q
+"$PYTHON" -m coverage report --fail-under=90
 "$PYTHON" -m pytest -o addopts= -q tests/test_openapi_contract.py tests/test_study_api.py
 "$PYTHON" -m openapi_spec_validator docs/openapi.json
 
