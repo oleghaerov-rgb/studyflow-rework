@@ -88,11 +88,13 @@ def list_tasks(
     session: DbSession,
     limit: Limit = 20,
     offset: Offset = 0,
-    status: TaskStatus | None = None,
-    course_id: int | None = None,
+    status: Annotated[TaskStatus | None, Query(description="Фильтр по статусу задачи.")] = None,
+    course_id: Annotated[
+        int | None, Query(description="Фильтр по дисциплине; несуществующий id даёт пустой список.")
+    ] = None,
 ) -> Page[TaskResponse]:
-    """FR-006. Возвращает страницу задач по сроку и ID; фильтрация отложена."""
-    items, total = service.list_tasks(session, limit, offset)
+    """FR-006. Применяет оба фильтра и сортирует задачи по сроку (NULL в конце), затем по ID."""
+    items, total = service.list_tasks(session, limit, offset, status=status, course_id=course_id)
     return Page[TaskResponse](
         items=[TaskResponse.model_validate(item) for item in items],
         total=total,

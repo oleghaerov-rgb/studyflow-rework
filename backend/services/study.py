@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from backend.models.study import Course, Task, utc_now
 from backend.repository import study as repository
-from backend.schemas.study import TaskChanges, TaskCreate
+from backend.schemas.study import TaskChanges, TaskCreate, TaskStatus
 
 
 class NotFoundError(Exception):
@@ -55,9 +55,16 @@ def list_courses(session: Session, limit: int, offset: int) -> tuple[list[Course
     return repository.list_courses(session, limit, offset)
 
 
-def list_tasks(session: Session, limit: int, offset: int) -> tuple[list[Task], int]:
-    """Возвращает страницу задач в базовом снимке без фильтрации."""
-    return repository.list_tasks(session, limit, offset)
+def list_tasks(
+    session: Session,
+    limit: int,
+    offset: int,
+    *,
+    status: TaskStatus | None = None,
+    course_id: int | None = None,
+) -> tuple[list[Task], int]:
+    """Возвращает страницу задач и общее число задач, соответствующих фильтрам."""
+    return repository.list_tasks(session, limit, offset, status=status, course_id=course_id)
 
 
 def save_course(session: Session, name: str, course_id: int | None = None) -> Course:

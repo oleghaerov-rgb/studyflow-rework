@@ -151,6 +151,45 @@ def test_tasks_sort_and_page(client: TestClient) -> None:
     assert client.get("/api/tasks?offset=10").json()["items"] == []
 
 
+def test_tasks_filter_and_page(client: TestClient) -> None:
+    math = create_course(client)
+    history = create_course(client, "История")
+    no_deadline = create_task(client, math, status="done")
+    deadline = "2026-12-10T00:00:00Z"
+    first = create_task(client, math, status="done", due_at=deadline)
+    second = create_task(client, math, status="done", due_at=deadline)
+    todo = create_task(client, math)
+    other = create_task(client, history, status="done")
+
+    assert client.get("/api/tasks", params={"status": "done"}).json()["items"] == [
+        first,
+        second,
+        no_deadline,
+        other,
+    ]
+    assert client.get("/api/tasks", params={"course_id": math}).json()["items"] == [
+        first,
+        second,
+        no_deadline,
+        todo,
+    ]
+    filters = {"status": "done", "course_id": math}
+    for offset, items in [(0, [first, second]), (1, [second, no_deadline]), (3, [])]:
+        response = client.get("/api/tasks", params={**filters, "limit": 2, "offset": offset})
+        assert response.status_code == 200
+        assert response.json() == {"items": items, "total": 3, "limit": 2, "offset": offset}
+
+
+@pytest.mark.parametrize("course_id", [-1, 123, 2**63, -(2**63) - 1])
+def test_tasks_filter_missing_course(client: TestClient, course_id: int) -> None:
+    create_task(client, create_course(client))
+
+    response = client.get("/api/tasks", params={"course_id": course_id})
+
+    assert response.status_code == 200
+    assert response.json() == {"items": [], "total": 0, "limit": 20, "offset": 0}
+
+
 @pytest.mark.parametrize(
     ("method", "path", "body", "status", "code"),
     [
