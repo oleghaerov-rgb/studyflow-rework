@@ -264,3 +264,26 @@ def test_health_and_internal_error(database_url: str) -> None:
         health = client.get("/api/health")
         assert health.status_code == 200
         assert health.json() == {"status": "ok"}
+
+
+def test_health_during_unavailable_database_and_recovery(tmp_path: Path) -> None:
+    folder = tmp_path / "not-ready"
+    url = f"sqlite:///{(folder / 'study.db').as_posix()}"
+    with TestClient(create_app(url), raise_server_exceptions=False) as client:
+        assert client.get("/api/health").json() == {"status": "ok"}
+        assert_error(client.get("/api/courses"), 500, "internal_error")
+        folder.mkdir()
+        create_course(client)
+        assert client.get("/api/courses").json()["total"] == 1
+
+
+def test_null_character_in_name_and_title_is_validation_error(client: TestClient) -> None:
+    course_id = create_course(client)
+    task = create_task(client, course_id)
+    for method, path, body in (
+        ("POST", "/api/courses", {"name": "\0Алгебра"}),
+        ("PATCH", f"/api/courses/{course_id}", {"name": "Алгебра\0"}),
+        ("POST", "/api/tasks", {"title": "\0Задача", "course_id": course_id}),
+        ("PATCH", f"/api/tasks/{task['id']}", {"title": "Задача\0"}),
+    ):
+        assert_error(client.request(method, path, json=body), 422, "validation_error")
