@@ -103,16 +103,10 @@
 ```python
 class Course(Base):
     __tablename__ = "courses"
-    __table_args__ = (
-        CheckConstraint("length(trim(name)) BETWEEN 1 AND 120"),
-    )
+    __table_args__ = (CheckConstraint("length(trim(name)) BETWEEN 1 AND 120"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(120), unique=True, nullable=False)
-
-    tasks: Mapped[list["Task"]] = relationship(
-        back_populates="course", passive_deletes="all"
-    )
 
 
 class Task(Base):
@@ -131,15 +125,11 @@ class Task(Base):
         ForeignKey("courses.id", ondelete="RESTRICT"), index=True
     )
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now)
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime, default=utc_now, onupdate=utc_now
-    )
-
-    course: Mapped[Course] = relationship(back_populates="tasks")
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now)
 ```
 
-Точные имена классов и модулей определяются при реализации; контракт полей
-и ограничений из этого документа менять нельзя без обновления PRD и API.
+Модели прототипа находятся в `backend/models/study.py`. Обновление `updated_at`
+и перевод ошибок ограничений SQLite в доменные ошибки выполняет сервис.
 
 ## 7. Запросы, влияющие на модель
 
