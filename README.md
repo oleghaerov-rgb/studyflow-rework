@@ -5,6 +5,12 @@
 
 Стек: Python 3.12 + FastAPI + SQLAlchemy + SQLite, React 19 + TypeScript + Vite.
 
+## Документация ЛР № 7
+
+- [Отчёт и браузерная приёмка](docs/reviews/lr7-report.md)
+- [Дизайн и контракты компонентов](docs/DESIGN.md)
+- [Ревью бэкенда и регрессии](docs/reviews/lr7-backend.md)
+
 ## Документация ЛР № 6
 
 - [Отчёт и результаты проверок](docs/reviews/lr6-report.md)
@@ -55,8 +61,13 @@ npm run dev
 ```powershell
 cd frontend
 npm run lint
+npm run typecheck
+npm test
 npm run build
 ```
+
+После согласованных изменений `docs/openapi.json` обновите типы клиента
+командой `npm run api:generate` из `frontend/`.
 
 Проверка сквозного запроса через прокси Vite (при запущенных бэкенде и фронтенде):
 
