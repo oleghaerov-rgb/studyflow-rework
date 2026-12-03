@@ -1,6 +1,5 @@
 """Преобразование ошибок в единый HTTP-контракт."""
 
-import logging
 from typing import Literal
 
 from fastapi import FastAPI, Request
@@ -10,8 +9,6 @@ from pydantic import BaseModel, ConfigDict
 from starlette.exceptions import HTTPException
 
 from backend.services.study import ConflictError, NotFoundError
-
-logger = logging.getLogger(__name__)
 
 
 class ErrorResponse(BaseModel):
@@ -26,6 +23,7 @@ class ErrorResponse(BaseModel):
         "conflict",
         "validation_error",
         "internal_error",
+        "service_unavailable",
     ]
 
 
@@ -36,6 +34,7 @@ ERRORS = {
     409: ("Конфликт данных", "conflict"),
     422: ("Недопустимое значение", "validation_error"),
     500: ("Внутренняя ошибка сервера", "internal_error"),
+    503: ("База данных недоступна", "service_unavailable"),
 }
 
 
@@ -82,8 +81,3 @@ def install_error_handlers(app: FastAPI) -> None:
     async def http_error(_request: Request, error: HTTPException) -> JSONResponse:
         status = error.status_code if error.status_code in ERRORS else 500
         return error_response(status, headers=error.headers)
-
-    @app.exception_handler(Exception)
-    async def unexpected_error(_request: Request, error: Exception) -> JSONResponse:
-        logger.error("Внутренняя ошибка API: %s", type(error).__name__)
-        return error_response(500)

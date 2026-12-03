@@ -5,11 +5,11 @@ from sqlite3 import Connection
 from threading import Lock
 
 from fastapi import Request
-from sqlalchemy import Engine, create_engine, event
+from sqlalchemy import Engine, create_engine, event, select
 from sqlalchemy.engine import Connection as SqlConnection
 from sqlalchemy.orm import Session
 
-from backend.models.study import Base
+from backend.models.study import Base, Course, Task
 
 
 def make_engine(database_url: str) -> Engine:
@@ -48,6 +48,13 @@ class Database:
             if not self._schema_ready:
                 Base.metadata.create_all(self.engine)
                 self._schema_ready = True
+
+    def check_ready(self) -> None:
+        """Проверяет доступ к обеим таблицам, даже если схема уже создавалась."""
+        self.ensure_schema()
+        with self.engine.connect() as connection:
+            connection.execute(select(Course.id).limit(1)).close()
+            connection.execute(select(Task.id).limit(1)).close()
 
 
 def begin_write(session: Session) -> None:

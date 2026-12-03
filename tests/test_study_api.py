@@ -263,14 +263,14 @@ def test_health_and_internal_error(database_url: str) -> None:
         assert_error(client.get("/api/courses"), 500, "internal_error")
         health = client.get("/api/health")
         assert health.status_code == 200
-        assert health.json() == {"status": "ok"}
+        assert health.json()["status"] == "ok"
 
 
 def test_health_during_unavailable_database_and_recovery(tmp_path: Path) -> None:
     folder = tmp_path / "not-ready"
     url = f"sqlite:///{(folder / 'study.db').as_posix()}"
     with TestClient(create_app(url), raise_server_exceptions=False) as client:
-        assert client.get("/api/health").json() == {"status": "ok"}
+        assert client.get("/api/health").json()["status"] == "ok"
         assert_error(client.get("/api/courses"), 500, "internal_error")
         folder.mkdir()
         create_course(client)

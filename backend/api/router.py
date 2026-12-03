@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Literal
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from backend.api.errors import error_responses
+from backend.api.health import router as health_router
 from backend.db import get_session
 from backend.schemas.study import (
     CourseResponse,
@@ -22,21 +22,10 @@ from backend.schemas.study import (
 from backend.services import study as service
 
 router = APIRouter()
+router.include_router(health_router)
 DbSession = Annotated[Session, Depends(get_session)]
 Limit = Annotated[int, Query(ge=1, le=100)]
 Offset = Annotated[int, Query(ge=0)]
-
-
-class HealthResponse(BaseModel):
-    """Статус доступности API."""
-
-    status: Literal["ok"]
-
-
-@router.get("/health", summary="Проверка доступности API", responses=error_responses())
-async def health() -> HealthResponse:
-    """FR-001. Возвращает статус сервиса без обращения к БД."""
-    return HealthResponse(status="ok")
 
 
 @router.get("/courses", summary="Список дисциплин", responses=error_responses(422))

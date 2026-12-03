@@ -67,11 +67,16 @@ API-контракт, макеты экранов и архитектурные 
 **Критерии приёмки:**
 
 1. `GET /api/health` возвращает HTTP 200.
-2. Тело ответа — JSON `{"status": "ok"}`.
+2. Тело содержит `status: "ok"`, `version`, `uptime_seconds` (целые секунды)
+   и `timestamp` (ISO 8601 в UTC).
 3. Ответ не требует подключения к базе данных.
 4. Ошибка health-check отражается как недоступность API.
+5. `GET /api/health/ready` проверяет SQLite: `200` при готовности,
+   `503 service_unavailable` при недоступности; liveness при этом остаётся `200`.
+6. Ответы содержат `X-Request-ID` для корреляции с логами, без записи тел запросов.
 
-**Реализация:** `backend/api/router.py`, тест `tests/test_smoke.py`.
+**Реализация:** `backend/api/health.py`, тесты `tests/test_smoke.py` и
+`tests/test_operations.py`.
 
 ### FR-002. Список дисциплин
 
@@ -268,6 +273,7 @@ API-контракт, макеты экранов и архитектурные 
 | Метод | Маршрут | Назначение | Успех |
 |---|---|---|---|
 | GET | `/api/health` | health-check | 200 |
+| GET | `/api/health/ready` | готовность SQLite | 200 |
 | GET | `/api/courses` | список дисциплин | 200 |
 | POST | `/api/courses` | создание дисциплины | 201 |
 | PATCH | `/api/courses/{course_id}` | переименование | 200 |

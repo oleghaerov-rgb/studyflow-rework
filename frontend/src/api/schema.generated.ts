@@ -4,6 +4,7 @@ export type TaskStatus = 'todo' | 'in_progress' | 'done'
 
 export interface ApiSchemas {
   HealthResponse: HealthResponse
+  ReadinessResponse: ReadinessResponse
   ErrorResponse: ErrorResponse
   Course: Course
   CourseCreate: CourseCreate
@@ -17,10 +18,24 @@ export interface ApiSchemas {
 }
 export interface HealthResponse {
   status: 'ok'
+  version: string
+  uptime_seconds: number
+  timestamp: string
+}
+export interface ReadinessResponse {
+  status: 'ok'
+  database: 'ok'
 }
 export interface ErrorResponse {
   detail: string
-  code: 'validation_error' | 'bad_request' | 'not_found' | 'conflict' | 'method_not_allowed' | 'internal_error'
+  code:
+    | 'validation_error'
+    | 'bad_request'
+    | 'not_found'
+    | 'conflict'
+    | 'method_not_allowed'
+    | 'internal_error'
+    | 'service_unavailable'
 }
 export interface Course {
   id: number

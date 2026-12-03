@@ -3,7 +3,7 @@
   "info": {
     "title": "StudyFlow API",
     "version": "2.0.0",
-    "description": "API учебного трекера StudyFlow. Требования: FR-001 (health), FR-002–FR-005 (дисциплины), FR-006–FR-009 (задачи). Ошибки возвращаются в формате {\"detail\": \"...\", \"code\": \"...\"}."
+    "description": "API учебного трекера StudyFlow. Требования: FR-001 (health), FR-002–FR-005 (дисциплины), FR-006–FR-009 (задачи). Ошибки возвращаются в формате {\"detail\": \"...\", \"code\": \"...\"}. Каждый ответ содержит X-Request-ID; отсутствующий или некорректный входной ID заменяется UUID."
   },
   "servers": [
     {
@@ -26,12 +26,34 @@
         "responses": {
           "200": {
             "description": "API доступен",
+            "headers": { "X-Request-ID": { "$ref": "#/components/headers/RequestId" } },
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/HealthResponse" }
               }
             }
           },
+          "500": { "$ref": "#/components/responses/InternalError" }
+        }
+      }
+    },
+    "/api/health/ready": {
+      "get": {
+        "tags": ["health"],
+        "operationId": "readiness",
+        "summary": "Готовность принимать трафик",
+        "description": "FR-001. Проверяет подключение и доступ к таблицам SQLite.",
+        "responses": {
+          "200": {
+            "description": "База данных доступна",
+            "headers": { "X-Request-ID": { "$ref": "#/components/headers/RequestId" } },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ReadinessResponse" }
+              }
+            }
+          },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" },
           "500": { "$ref": "#/components/responses/InternalError" }
         }
       }
@@ -236,6 +258,12 @@
     }
   },
   "components": {
+    "headers": {
+      "RequestId": {
+        "description": "ID корреляции HTTP-запроса.",
+        "schema": { "type": "string", "pattern": "^[A-Za-z0-9._-]{1,64}$" }
+      }
+    },
     "parameters": {
       "Limit": {
         "name": "limit",
@@ -332,6 +360,16 @@
           }
         }
       },
+      "ServiceUnavailable": {
+        "description": "SQLite недоступна",
+        "headers": { "X-Request-ID": { "$ref": "#/components/headers/RequestId" } },
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" },
+            "example": { "detail": "База данных недоступна", "code": "service_unavailable" }
+          }
+        }
+      },
       "InternalError": {
         "description": "Внутренняя ошибка сервера",
         "content": {
@@ -349,9 +387,21 @@
       "HealthResponse": {
         "type": "object",
         "properties": {
-          "status": { "type": "string", "const": "ok" }
+          "status": { "type": "string", "const": "ok" },
+          "version": { "type": "string", "minLength": 1 },
+          "uptime_seconds": { "type": "integer", "minimum": 0 },
+          "timestamp": { "type": "string", "format": "date-time" }
         },
-        "required": ["status"],
+        "required": ["status", "version", "uptime_seconds", "timestamp"],
+        "additionalProperties": false
+      },
+      "ReadinessResponse": {
+        "type": "object",
+        "properties": {
+          "status": { "type": "string", "const": "ok" },
+          "database": { "type": "string", "const": "ok" }
+        },
+        "required": ["status", "database"],
         "additionalProperties": false
       },
       "ErrorResponse": {
@@ -366,7 +416,8 @@
               "not_found",
               "conflict",
               "method_not_allowed",
-              "internal_error"
+              "internal_error",
+              "service_unavailable"
             ]
           }
         },
