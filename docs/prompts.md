@@ -18,13 +18,18 @@
 | Артефакт | Регистрация | Фактический запуск | Результат |
 |---|---|---|---|
 | `/test` | Есть в `opencode.json` → `commands.test`; видна в `/api/command` | Выполнена по шаблону команды | pytest: 1 passed, 0 failed |
-| `/feature` | Файл `.opencode/commands/feature.md`; видна в `/api/command` | Не запускалась | Не проверен |
+| `/feature` | Файл `.opencode/commands/feature.md`; видна в `/api/command` | 04.12.2026: запущена слэш-команда `/feature FR-001: сверь GET /api/health с текущим PRD и предложи план проверки. Файлы не меняй.` | История OpenCode содержит развёрнутый шаблон. Найден FR-001 в PRD 2.0; агент показал план и продолжил сверку без правок. Ruff и форматирование прошли, 47 тестов прошли |
 | `code-reviewer` | `opencode debug agents`: `mode=subagent`, `edit * -> deny` | Вызван в текущей сессии | Ревью health: блокеров нет, 8 замечаний |
 | `api-design` | `/api/skill` находит `.opencode/skills/api-design/SKILL.md` | Загружен в текущей сессии | Применено правило «docstring с номером FR» |
 | Разрешённые команды | `permissions` в `opencode.json` | Ruff, Ruff format, pytest, `git status`, `git diff` | Ruff и pytest прошли |
-| Запрос подтверждения | `shell *` → `ask` | `git log -1 --oneline`, `git rev-parse --show-toplevel` | Обе команды выполнились сразу; диалог не появился |
+| Запрос подтверждения | `shell *` → `ask` | 04.12.2026: повтор `git rev-parse --show-toplevel` из агента OpenCode Desktop после удаления сохранённого `git rev-parse *` | OpenCode запросил разрешение. После выбора `Allow always` команда вернула `D:/лабы opencode/studyflow` с кодом 0. Новое сохранённое разрешение удалено |
 | Рекурсивное удаление | `deny` для `rm -rf`, `Remove-Item -Recurse` и др. | Попытка на временном каталоге | Отклонено, удаление не выполнено |
 | `.env` | `read *.env` → `deny`, `read *.env.example` → `allow` | `.env.example` прочитан | `.env` не создавался и не читался |
+| Continue Chat | `qwen3:4b` через Ollama | Ручная проверка в VS Code | Ответ: «готово» |
+| Continue Agent | `qwen3:4b`, `tool_use` | Ручная проверка в VS Code | `read_file` прочитал `NOTES.md`; ответ: «ЛР № 7 — реализация» |
+| Continue Edit | `qwen2.5-coder:1.5b` с коротким `promptTemplates.edit` | Повторная ручная проверка в VS Code | В diff появилась замена `count = 1` на `count = 2` |
+| Continue Autocomplete | Отдельная запись для `qwen2.5-coder:1.5b` | Ручная проверка в VS Code | Появилась серая подсказка `return a + b` |
+| Расширение OpenCode | `sst-dev.opencode@1.0.0` | Запуск через палитру VS Code, поскольку Windows перехватывает `Ctrl+Esc` | OpenCode запустился; в поле ввода появилась ссылка `@README.md` |
 
 ### Выводы по ЛР № 5
 
@@ -32,11 +37,15 @@
   и `docs/PRD.md` подключены к агенту.
 - Ограничения должны быть явными: `psycopg2` был остановлен правилом о стеке
   и зависимостях.
-- Continue-конфигурация готова, но работа Continue с моделью не подтверждена:
-  нет Ollama и моделей `qwen3-coder:30b`, `qwen2.5-coder:1.5b`.
-- `/test` выполнен по шаблону (pytest: 1 passed); `/feature` зарегистрирован,
-  но как слэш-команда не запускался. `code-reviewer` и `api-design` вызваны
-  и вернули результат.
+- 04.12.2026: установлен Ollama 0.40.21. Локальный API подтвердил наличие обеих
+  моделей: `qwen3:4b` на CPU вернула `READY` и вызов `get_course_count`,
+  `qwen2.5-coder:1.5b` дополнила функцию строкой `return a + b`. Для `qwen3:4b`
+  в Continue задан CPU после тайм-аута потоковой пробы с CUDA.
+- Ход проверки Edit: `qwen3:4b` даже с `/no_think` вставила рассуждения и
+  `</think>` в diff; пользователь отклонил правку. После переключения на
+  `qwen2.5-coder:1.5b` Continue получил пустую замену. Короткий шаблон при
+  прямом запросе к Ollama вернул ровно `count = 2`; после добавления шаблона
+  в оба YAML повторный прогон Edit в VS Code показал корректный diff.
 
 ## ЛР № 6. Требования и прототип
 

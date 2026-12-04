@@ -4,19 +4,46 @@ schema: v1
 
 models:
   # Основная модель для Agent и Chat — нужна поддержка вызова инструментов.
-  - name: Qwen3-Coder 30B
+  - name: Qwen3 4B
     provider: ollama
-    model: qwen3-coder:30b
-    roles: [chat, edit, apply]
+    model: qwen3:4b
+    roles: [chat]
     capabilities: [tool_use]
     defaultCompletionOptions:
-      contextLength: 32768
-      maxTokens: 4096
+      contextLength: 8192
+      maxTokens: 2048
       temperature: 0.2
     requestOptions:
       timeout: 300000
+      # На этой машине запрос к Qwen3 4B с CUDA превысил тайм-аут.
+      # Continue заменяет объект options целиком, поэтому параметры повторены.
+      extraBodyProperties:
+        options:
+          num_gpu: 0
+          num_ctx: 8192
+          num_predict: 2048
+          temperature: 0.2
 
-  # Лёгкая модель — только автодополнение.
+  # Редактирование и применение правок используют отдельный лимит генерации.
+  - name: Qwen2.5-Coder 1.5B (Edit / Apply)
+    provider: ollama
+    model: qwen2.5-coder:1.5b
+    roles: [edit, apply]
+    promptTemplates:
+      edit: |-
+        Rewrite this code:
+        {{{codeToEdit}}}
+
+        Instruction: {{{userInput}}}
+        Output only the replacement code, with no explanation.
+    defaultCompletionOptions:
+      contextLength: 8192
+      maxTokens: 2048
+      temperature: 0.1
+    requestOptions:
+      timeout: 300000
+
+  # Настройки коротких подсказок не применяются к редактированию.
   - name: Qwen2.5-Coder 1.5B
     provider: ollama
     model: qwen2.5-coder:1.5b
